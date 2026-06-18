@@ -12,7 +12,7 @@ class BindingCreate(BaseModel):
     )
     librechat_base_url: HttpUrl = Field(
         description="LibreChat API 根地址。",
-        examples=["http://127.0.0.1:3080"],
+        examples=["http://127.0.0.1:3081"],
     )
     librechat_email: str | None = Field(
         default=None,
@@ -140,7 +140,7 @@ BindingCreate.model_config = ConfigDict(
     json_schema_extra={
         "example": {
             "name": "my-telegram-bot",
-            "librechat_base_url": "http://127.0.0.1:3080",
+            "librechat_base_url": "http://127.0.0.1:3081",
             "librechat_email": "user@example.com",
             "librechat_token": "eyJhbGciOi...",
             "telegram_bot_token": "123456:ABCDEF...",
@@ -166,7 +166,7 @@ BindingUpdate.model_config = ConfigDict(
 GatewayLoginRequest.model_config = ConfigDict(
     json_schema_extra={
         "example": {
-            "librechat_base_url": "http://127.0.0.1:3080",
+            "librechat_base_url": "http://127.0.0.1:3081",
             "librechat_email": "user@example.com",
             "librechat_password": "your-password",
         }

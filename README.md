@@ -59,7 +59,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8091 --reload
 
 你需要准备：
 
-- `librechat_base_url`，例如 `http://127.0.0.1:3080`
+- `librechat_base_url`，例如 `http://127.0.0.1:3081`
 - 一个已经从 LibreChat `POST /api/auth/login` 拿到的 `token`
 - Telegram Bot Token
 - 目标 endpoint / model
@@ -69,7 +69,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8091 --reload
 ```json
 {
   "name": "xyz-local-bot",
-  "librechat_base_url": "http://127.0.0.1:3080",
+  "librechat_base_url": "http://127.0.0.1:3081",
   "librechat_token": "eyJhbGciOi...",
   "telegram_bot_token": "123456:ABC...",
   "endpoint": "OpenRouter",

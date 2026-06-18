@@ -1,0 +1,31 @@
+[project]
+name = "librechat-telegram-gateway"
+version = "0.1.0"
+description = "Standalone local Telegram gateway for LibreChat"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=45.0.0",
+  "fastapi>=0.116.0",
+  "httpx>=0.28.1",
+  "motor>=3.7.1",
+  "pydantic-settings>=2.10.1",
+  "uvicorn[standard]>=0.35.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.4.1",
+  "pytest-asyncio>=1.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Telegram Gateway 绑定页</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">LibreChat Telegram Gateway</p>
+          <h1>绑定 Telegram Bot</h1>
+          <p class="subcopy">
+            在这里填入 LibreChat 账号和 Telegram bot token。保存后，任意 Telegram 私聊用户给 bot 发一句话，就会自动加入并开始自己的独立会话。
+          </p>
+        </div>
+        <div class="hero-card">
+          <div class="status-row">
+            <span class="status-dot"></span>
+            <span>本地模式 · 自动绑定已启用</span>
+          </div>
+          <p>规则：</p>
+          <ul>
+            <li>一个用户只能绑定一个 bot</li>
+            <li>一个 bot 不能绑定多个用户</li>
+            <li>多个 Telegram 私聊 chat 可以共享同一个 bot</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Gateway 登录</h2>
+          <div class="actions">
+            <button id="logoutButton" class="ghost-button hidden" type="button">退出登录</button>
+            <a class="ghost-button link-button" href="/developers">开发者接入</a>
+          </div>
+        </div>
+
+        <div id="sessionSummary" class="message success hidden"></div>
+
+        <form id="loginForm" class="binding-form">
+          <div class="field-grid">
+            <label>
+              <span>LibreChat 地址</span>
+              <input name="librechat_base_url" value="http://localhost:3080" required />
+            </label>
+            <label>
+              <span>LibreChat 邮箱</span>
+              <input name="librechat_email" type="email" required />
+            </label>
+            <label>
+              <span>LibreChat 密码</span>
+              <input name="librechat_password" type="password" required />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="loginButton" class="primary-button" type="submit">登录 Gateway</button>
+          </div>
+        </form>
+
+        <div id="loginMessage" class="message hidden"></div>
+      </section>
+
+      <section id="bindingPanel" class="panel hidden">
+        <div class="panel-header">
+          <h2>新建绑定</h2>
+          <button id="refreshBindings" class="ghost-button" type="button">刷新列表</button>
+        </div>
+
+        <form id="bindingForm" class="binding-form">
+          <div class="field-grid">
+            <label>
+              <span>绑定名称</span>
+              <input name="name" placeholder="可选；不填会自动生成" />
+            </label>
+            <label>
+              <span>Telegram Bot Token</span>
+              <input name="telegram_bot_token" type="password" required />
+            </label>
+            <label>
+              <span>模型</span>
+              <input name="model" list="modelOptions" value="openrouter/auto" required />
+            </label>
+            <label>
+              <span>Agent ID（可选）</span>
+              <input name="agent_id" placeholder="例如：agent_xxx；填了就走 agents 模式" />
+            </label>
+          </div>
+
+          <label class="checkbox">
+            <input name="active" type="checkbox" checked />
+            <span>保存后立即启用轮询</span>
+          </label>
+
+          <div class="actions">
+            <button id="submitButton" class="primary-button" type="submit">保存绑定</button>
+          </div>
+        </form>
+
+        <div id="formMessage" class="message hidden"></div>
+      </section>
+
+      <datalist id="modelOptions"></datalist>
+
+      <section id="bindingsPanel" class="panel hidden">
+        <div class="panel-header">
+          <h2>当前绑定</h2>
+          <p class="muted">点开某一项可以看脱敏配置、Telegram chats 和会话状态。</p>
+        </div>
+        <div id="bindingsEmpty" class="empty-state hidden">还没有绑定，先创建一个试试。</div>
+        <div id="bindingsList" class="binding-list"></div>
+      </section>
+    </main>
+
+    <template id="bindingCardTemplate">
+      <article class="binding-card">
+        <div class="binding-card-top">
+          <div>
+            <h3 class="binding-name"></h3>
+            <p class="binding-meta"></p>
+          </div>
+          <div class="chip-row">
+            <span class="chip binding-active"></span>
+            <button class="ghost-button small-button load-details" type="button">查看详情</button>
+            <button class="ghost-button small-button danger-button delete-binding" type="button">删除绑定</button>
+          </div>
+        </div>
+        <div class="binding-details hidden">
+          <div class="details-grid">
+            <section class="detail-card">
+              <h4>绑定概览</h4>
+              <dl class="detail-list config-output"></dl>
+            </section>
+            <section class="detail-card">
+              <h4>Telegram Chats</h4>
+              <dl class="detail-list links-output"></dl>
+            </section>
+            <section class="detail-card">
+              <h4>会话状态</h4>
+              <dl class="detail-list sessions-output"></dl>
+            </section>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+  </html>

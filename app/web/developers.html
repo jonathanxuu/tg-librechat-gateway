@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Telegram Gateway 开发者接入</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="page docs-page">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Developer Docs</p>
+          <h1>Telegram Gateway API 接入说明</h1>
+          <p class="subcopy">
+            这页给第三方服务直接接。推荐走 token 版接口，不要再传 LibreChat 密码。
+          </p>
+          <div class="actions top-links">
+            <a class="ghost-button link-button" href="/">返回绑定页</a>
+            <a class="ghost-button link-button" href="/docs">打开 Swagger</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="status-row">
+            <span class="status-dot"></span>
+            <span>推荐模式 · token 直连</span>
+          </div>
+          <ul>
+            <li>不需要传 LibreChat 密码</li>
+            <li>一个用户只能绑定一个 bot</li>
+            <li>一个 bot 不能绑定多个用户</li>
+            <li>多个 Telegram 私聊 chat 可以共享同一个 bot，并各自保留独立上下文</li>
+            <li>Telegram 侧回复按 LibreChat SSE 流实时编辑输出，不再只等最终整句</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>调用流程</h2>
+        </div>
+        <ol class="doc-list">
+          <li>先用 LibreChat 自己的 <code>/api/auth/login</code> 拿到 <code>token</code></li>
+          <li>调用 Gateway 的 <code>POST /api/v1/bindings</code> 创建绑定</li>
+          <li>让 Telegram 用户给 bot 发任意一句话，自动加入这条 binding</li>
+          <li>后续消息会复用同一个 LibreChat 用户上下文，但每个 Telegram chat 都保留自己的 conversation 状态</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. 先拿 LibreChat Token</h2>
+        </div>
+        <pre class="code-block"><code>curl -X POST http://127.0.0.1:3080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "email": "user@example.com",
+    "password": "your-password"
+  }'</code></pre>
+        <p class="muted">返回 JSON 里的 <code>token</code>，就是后面给 gateway 用的 <code>librechat_token</code>。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. 创建绑定</h2>
+        </div>
+        <pre class="code-block"><code>curl -X POST http://127.0.0.1:8091/api/v1/bindings \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "my-telegram-bot",
+    "librechat_base_url": "http://127.0.0.1:3080",
+    "librechat_email": "user@example.com",
+    "librechat_token": "eyJhbGciOi...",
+    "telegram_bot_token": "123456:ABCDEF...",
+    "endpoint": "OpenRouter",
+    "endpoint_type": "custom",
+    "model": "openrouter/auto",
+    "agent_id": null,
+    "active": true
+  }'</code></pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>请求字段</h2>
+        </div>
+        <div class="doc-table">
+          <div><strong>name</strong><span>可选，绑定显示名</span></div>
+          <div><strong>librechat_base_url</strong><span>LibreChat 根地址，例如 <code>http://127.0.0.1:3080</code></span></div>
+          <div><strong>librechat_email</strong><span>可选，仅用于展示和排查</span></div>
+          <div><strong>librechat_token</strong><span>必填，LibreChat 登录返回的 token</span></div>
+          <div><strong>telegram_bot_token</strong><span>必填，BotFather 发的 token</span></div>
+          <div><strong>endpoint</strong><span>普通模型通常填 <code>OpenRouter</code>，agent 模式填 <code>agents</code></span></div>
+          <div><strong>endpoint_type</strong><span>普通模型通常填 <code>custom</code>，agent 模式填 <code>agents</code></span></div>
+          <div><strong>model</strong><span>例如 <code>openrouter/auto</code></span></div>
+          <div><strong>agent_id</strong><span>可选，填写后走 agent 模式</span></div>
+          <div><strong>active</strong><span>是否立即启用轮询</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>成功返回</h2>
+        </div>
+        <pre class="code-block"><code>{
+  "binding_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "librechat_user_id": "librechat-user-id",
+  "message": "绑定保存成功。现在去 Telegram 给这个 bot 发任意一句话，就会自动完成绑定。"
+}</code></pre>
+        <p class="muted">
+          创建成功后会直接返回这条 binding 对应的 <code>librechat_user_id</code>，
+          后面你可以拿它继续查询这个 LibreChat 用户名下的全部绑定。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>3. 查询绑定列表</h2>
+        </div>
+        <pre class="code-block"><code>curl http://127.0.0.1:8091/api/v1/bindings</code></pre>
+        <p class="muted">返回当前 gateway 下的所有绑定。</p>
+        <pre class="code-block"><code>[
+  {
+    "id": "binding-uuid",
+    "name": "my-telegram-bot",
+    "librechat_base_url": "http://127.0.0.1:3080",
+    "librechat_user_id": "user-id",
+    "librechat_email": "user@example.com",
+    "telegram_bot_id": 123456789,
+    "telegram_bot_username": "my_bot",
+    "endpoint": "OpenRouter",
+    "endpoint_type": "custom",
+    "model": "openrouter/auto",
+    "agent_id": null,
+    "active": true,
+    "last_update_id": 123,
+    "created_at": "2026-06-18T13:00:00",
+    "updated_at": "2026-06-18T13:05:00"
+  }
+]</code></pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>3.1 按 LibreChat 用户查询绑定列表</h2>
+        </div>
+        <pre class="code-block"><code>curl http://127.0.0.1:8091/api/v1/users/&lt;librechat_user_id&gt;/bindings</code></pre>
+        <p class="muted">
+          当你已经拿到 <code>librechat_user_id</code> 时，可以用这个接口只查询该用户名下的绑定，
+          不需要再自己从全量列表里筛。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>4. 查询单个绑定</h2>
+        </div>
+        <pre class="code-block"><code>curl http://127.0.0.1:8091/api/v1/bindings/&lt;binding_id&gt;</code></pre>
+        <p class="muted">拿到某一条绑定的完整详情。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>5. 查询 Telegram Chats / Sessions</h2>
+        </div>
+        <pre class="code-block"><code># 查询这个 binding 下面已经加入的 Telegram chats
+curl http://127.0.0.1:8091/api/v1/bindings/&lt;binding_id&gt;/links
+
+# 查询这个 binding 下面每个 chat 的会话状态
+curl http://127.0.0.1:8091/api/v1/bindings/&lt;binding_id&gt;/sessions</code></pre>
+        <p class="muted">
+          <code>/links</code> 看哪些 Telegram chats 已经加入；
+          <code>/sessions</code> 看每个 chat 当前对应的 <code>conversation_id</code> 和 <code>parent_message_id</code>。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>6. 删除绑定</h2>
+        </div>
+        <pre class="code-block"><code>curl -X DELETE http://127.0.0.1:8091/api/v1/bindings/&lt;binding_id&gt; \
+  -H 'Authorization: Bearer &lt;librechat_token&gt;'</code></pre>
+        <p class="muted">
+          删除后，这条 binding 本身、对应的 Telegram chats、以及会话状态都会一起清掉。
+          返回状态码是 <code>204 No Content</code>。这里必须使用这条 binding 所属 LibreChat 用户自己的
+          <code>librechat_token</code>；没带 token 会返回 <code>401</code>，带了别人的 token 会返回 <code>403</code>。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>自动加入逻辑</h2>
+        </div>
+        <ol class="doc-list">
+          <li>同一个 bot 对应一条 binding，对应一个 LibreChat 用户</li>
+          <li>任意 Telegram 私聊 chat 第一次给这个 bot 发消息时，gateway 会为这个 <code>telegram_chat_id</code> 创建一条 link</li>
+          <li>每个 chat 都会拥有自己独立的 <code>conversation_id</code> 和 <code>parent_message_id</code></li>
+          <li>所以多个 Telegram 用户可以同时和同一个 bot 对话，但不会互相串上下文</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>常见错误</h2>
+        </div>
+        <div class="doc-table">
+          <div><strong>409</strong><span>这个 LibreChat 用户已经绑定过一个 bot，或者这个 bot 已经绑定到其他用户</span></div>
+          <div><strong>401</strong><span><code>librechat_token</code> 无效、已过期，或者删除请求没有带 Bearer token</span></div>
+          <div><strong>403</strong><span>删除绑定时使用了别人的 <code>librechat_token</code>，不是这条 binding 的所属用户</span></div>
+          <div><strong>400</strong><span>请求体字段不完整或格式不正确</span></div>
+        </div>
+      </section>
+    </main>
+  </body>
+  </html>
